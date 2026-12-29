@@ -1,0 +1,34 @@
+name: Ultra Fast 6H RDP
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Connect Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+          hostname: ultra-rdp
+
+      - name: Ultra Fast RDP & Zero-Lag Tweaks
+        run: |
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -name "fDenyTSConnections" -value 0
+          Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -name "UserAuthentication" -value 0
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services' -name "fEnableTimeZoneRedirection" -value 1
+          Set-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services' -name "SelectTransport" -value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          powercfg -setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
+          powercfg /change standby-timeout-ac 0
+          powercfg /change monitor-timeout-ac 0
+          net user runneradmin Pass@1234
+
+      - name: Keep Alive 6 Hours
+        run: |
+          $end = (Get-Date).AddMinutes(355)
+          while ((Get-Date) -lt $end) {
+            Write-Output "Running Fast: $(Get-Date -Format 'HH:mm:ss')"
+            Start-Sleep -Seconds 60
+          }
